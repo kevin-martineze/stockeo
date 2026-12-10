@@ -6,18 +6,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { ProductDTO } from "@/lib/types";
 import { buildShareText } from "@/lib/whatsapp";
-
-async function photoFiles(urls: string[]) {
-  const files = await Promise.all(
-    urls.slice(0, 4).map(async (url, i) => {
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      const blob = await res.blob();
-      return new File([blob], `foto-${i + 1}.jpg`, { type: blob.type || "image/jpeg" });
-    }),
-  );
-  return files.filter((f): f is File => !!f);
-}
+import { MarketplaceButton } from "./marketplace-button";
+import { photoFiles } from "./photo-files";
 
 /**
  * "Publicar en WhatsApp": en el celular abre el menú de compartir con fotos y texto.
@@ -52,14 +42,17 @@ export function ShareButtons({ product }: { product: ProductDTO }) {
   }
 
   return (
-    <div className="flex gap-2">
-      <Button type="button" variant="outline" onClick={share} disabled={busy} className="flex-1">
-        <Share2 aria-hidden />
-        {busy ? "Preparando…" : "Publicar en WhatsApp"}
-      </Button>
-      <Button type="button" variant="outline" size="icon" onClick={copy} aria-label="Copiar texto para WhatsApp">
-        <Copy aria-hidden />
-      </Button>
+    <div className="flex flex-wrap gap-2">
+      <div className="flex min-w-64 flex-1 gap-2">
+        <Button type="button" variant="outline" onClick={share} disabled={busy} className="flex-1">
+          <Share2 aria-hidden />
+          {busy ? "Preparando…" : "Publicar en WhatsApp"}
+        </Button>
+        <Button type="button" variant="outline" size="icon" onClick={copy} aria-label="Copiar texto para WhatsApp">
+          <Copy aria-hidden />
+        </Button>
+      </div>
+      <MarketplaceButton product={product} />
     </div>
   );
 }
