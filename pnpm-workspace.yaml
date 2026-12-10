@@ -1,3 +1,7 @@
 allowBuilds:
+  # tsx (scripts y pruebas) usa el binario de esbuild
+  esbuild: true
+  # Solo para la base de desarrollo: no descargar Mongo en Vercel
+  mongodb-memory-server: false
   sharp: false
   unrs-resolver: false
