@@ -1,0 +1,10 @@
+import { timingSafeEqual } from "node:crypto";
+
+/** Vercel Cron manda `Authorization: Bearer <CRON_SECRET>`. Sin CRON_SECRET configurado, nadie entra. */
+export function isCronRequest(request: Request): boolean {
+  const secret = process.env.CRON_SECRET;
+  if (!secret) return false;
+  const given = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}

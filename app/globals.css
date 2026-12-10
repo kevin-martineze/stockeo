@@ -1,26 +1,209 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Stockeo — tokens (ver docs/DISENO.md)
+ * Blanco #FFFFFF contenido · Zinc #FAFAFA barra lateral · Tinta #18181B
+ * Gris #71717A texto secundario · Etiqueta #FFD43B (solo etiquetas de precio)
+ */
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Propios de Stockeo */
+  --color-tag: var(--tag);
+  --color-tag-ink: var(--tag-ink);
+  --color-st-disponible: var(--st-disponible);
+  --color-st-apartado: var(--st-apartado);
+  --color-st-reparacion: var(--st-reparacion);
+  --color-st-vendido: var(--st-vendido);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* Neutros al estilo shadcn (dashboard-01). Se conservan etiqueta y colores de estado. */
+  --background: #ffffff;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #c2362b;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #2f5bd3;
+  --radius: 0.625rem;
+
+  --sidebar: #fafafa;
+  --sidebar-foreground: #18181b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-accent: #f0f0f1;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-primary: #18181b;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-ring: #2f5bd3;
+
+  --chart-1: #18181b;
+  --chart-2: #13795b;
+  --chart-3: #2f5bd3;
+  --chart-4: #a85f00;
+  --chart-5: #a1a1aa;
+
+  --tag: #ffd43b;
+  --tag-ink: #18181b;
+  --st-disponible: #13795b;
+  --st-apartado: #a85f00;
+  --st-reparacion: #2f5bd3;
+  --st-vendido: #71717a;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "tnum" 0;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-stretch: 84%;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
+/* Ancho tipográfico (Archivo tiene eje wdth 62–125) */
+@utility font-condensed {
+  font-stretch: 84%;
+}
+@utility font-expanded {
+  font-stretch: 115%;
+}
+
+/*
+ * Etiqueta de precio: el único elemento audaz de la interfaz.
+ * Forma de etiqueta colgante con perforación real (mask) y leve giro.
+ */
+@utility price-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.7rem 0.3rem 1.35rem;
+  background: var(--tag);
+  color: var(--tag-ink);
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  clip-path: polygon(0.7rem 0, 100% 0, 100% 100%, 0.7rem 100%, 0 50%);
+  mask: radial-gradient(circle 0.19rem at 0.72rem 50%, transparent 96%, #000 100%);
+  border-radius: 0 0.3rem 0.3rem 0;
+  rotate: -3deg;
+  transform-origin: left center;
+}
+
+/* Sello "Vendido": la única animación orquestada, al confirmar una venta */
+@utility sold-stamp {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border: 2.5px solid currentColor;
+  border-radius: 0.35rem;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: color-mix(in oklab, var(--card) 82%, transparent);
+  font-weight: 800;
+  font-stretch: 90%;
+  letter-spacing: 0.02em;
+  rotate: -9deg;
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    scale: 1.9;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.animate-stamp {
+  animation: stamp-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-stamp {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

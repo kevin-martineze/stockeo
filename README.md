@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stockeo
 
-## Getting Started
+Inventario compartido del grupo de compra y venta: qué hay, quién lo tiene, qué se vendió y cuánto se ganó.
 
-First, run the development server:
+Next.js 16 (frontend y backend en el mismo proyecto), shadcn/ui, MongoDB con Mongoose y Better Auth.
+
+## Qué hace
+
+- **Inventario** con foto, etiqueta de precio, batería, estado y quién lo tiene. Busca por modelo, color o IMEI; filtra por estado, poseedor y categoría.
+- **Agregar producto** pegando el mensaje de WhatsApp ("16 pro 128gb 88% 3.2m") para llenar los campos solos. Fotos desde la cámara, comprimidas antes de subir.
+- **Acciones rápidas** en la ficha: marcar como vendido, pasar a otro, apartar, cambiar precio, mandar a reparación, cambiar unidades.
+- **Publicar en WhatsApp**: arma el texto y abre el menú de compartir del celular con las fotos.
+- **Historial** de cada producto (quién hizo qué y cuándo) y **ventas** con ganancia, comprador y garantía.
+- **Resumen** escrito en frases: plata invertida, qué tiene cada uno, productos estancados y apartados.
+- **Miembros**: el admin crea las cuentas (no hay registro abierto), cambia contraseñas, roles y desactiva cuentas.
+- Se instala en el celular como app (PWA).
+
+## Correr en local
+
+Requiere Node 22 y pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # y pon un BETTER_AUTH_SECRET: openssl rand -base64 32
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+En una terminal, la base de datos local (no hay que instalar MongoDB; descarga el binario la primera vez):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+pnpm db
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+En otra terminal:
 
-## Learn More
+```bash
+pnpm dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Abre http://localhost:3000. La primera vez te pide crear la cuenta de administrador.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Datos de prueba (4 cuentas y 12 productos; la contraseña está en `scripts/seed.ts`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+pnpm seed
+```
 
-## Deploy on Vercel
+Otros comandos: `pnpm typecheck`, `pnpm lint`, `pnpm test` (parser de WhatsApp).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Publicar (casi gratis)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Base de datos**: crea un cluster M0 gratis en MongoDB Atlas y copia la URI en `MONGODB_URI`.
+2. **Fotos**: crea una cuenta gratis en Cloudinary y llena `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` y `CLOUDINARY_API_SECRET`. Sin esto las fotos se guardan en `public/uploads`, que solo sirve en local.
+3. **App**: sube el repo a GitHub e impórtalo en Vercel. Agrega las variables de `.env.example` con `BETTER_AUTH_URL` igual a la URL de Vercel.
+4. **Notificaciones**: agrega `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` y `CRON_SECRET` en Vercel. `vercel.json` programa dos avisos diarios: 8 a. m. (apartados que vencen hoy; los lunes, productos quietos) y 8 p. m. (resumen de ventas). Para probarlos en local:
+   `curl -H "Authorization: Bearer $CRON_SECRET" localhost:3000/api/cron/noche`
+   En iPhone las notificaciones solo llegan si la app está agregada a la pantalla de inicio (iOS 16.4+).
+
+## Estructura
+
+```
+app/(auth)/          login y primera cuenta
+app/(app)/           inventario, productos, ventas, resumen, miembros
+app/api/auth/        Better Auth
+app/api/uploads/     subida de fotos
+actions/             Server Actions (cada una valida sesión con requireUser)
+lib/server/          base de datos, sesión, consultas
+lib/whatsapp.ts      leer mensajes del grupo y armar el texto para publicar
+models/              Product, Sale, Movement y la vista de User
+docs/DISENO.md       paleta, tipografía y principios de diseño
+```
