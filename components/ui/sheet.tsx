@@ -45,6 +45,33 @@ function SheetOverlay({
   )
 }
 
+/**
+ * En iPhone el teclado no achica la pantalla: tapa lo que está fijo abajo.
+ * Mientras el teclado está abierto, la hoja inferior se pone encima de él
+ * y se limita a la altura que queda visible.
+ */
+function keepAboveKeyboard(node: HTMLDivElement | null) {
+  const viewport = typeof window === "undefined" ? undefined : window.visualViewport
+  if (!node || !viewport) return
+  const update = () => {
+    const covered = window.innerHeight - viewport.height
+    const keyboardOpen = covered > 60
+    node.style.bottom = keyboardOpen
+      ? `${Math.max(0, covered - viewport.offsetTop)}px`
+      : ""
+    node.style.maxHeight = keyboardOpen
+      ? `${Math.round(viewport.height * 0.9)}px`
+      : ""
+  }
+  update()
+  viewport.addEventListener("resize", update)
+  viewport.addEventListener("scroll", update)
+  return () => {
+    viewport.removeEventListener("resize", update)
+    viewport.removeEventListener("scroll", update)
+  }
+}
+
 function SheetContent({
   className,
   children,
@@ -59,6 +86,7 @@ function SheetContent({
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
+        ref={side === "bottom" ? keepAboveKeyboard : undefined}
         data-slot="sheet-content"
         data-side={side}
         className={cn(

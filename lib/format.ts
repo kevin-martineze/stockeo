@@ -10,6 +10,46 @@ export function formatCOP(value: number | null | undefined) {
   return cop.format(value);
 }
 
+const thousands = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0, useGrouping: "always" });
+
+/** 3200000 → "3.200.000" (sin el signo de pesos). */
+export function formatThousands(value: number) {
+  return thousands.format(value);
+}
+
+/** Hasta 999.999.999.999: suficiente para cualquier precio. */
+const MAX_PRICE_DIGITS = 12;
+
+/**
+ * Formatea un precio mientras se escribe ("2900000" → "2.900.000") y dice dónde
+ * queda el cursor. `previous` es lo que había antes: si se borró solo un punto,
+ * se borra también el dígito que estaba antes de él.
+ */
+export function formatPriceTyping(raw: string, caret: number, previous = ""): { value: string; caret: number } {
+  let digitsBefore = raw.slice(0, caret).replace(/\D/g, "").length;
+  let digits = raw.replace(/\D/g, "");
+
+  const deletedOnlySeparator =
+    raw.length < previous.length && digits === previous.replace(/\D/g, "") && digitsBefore > 0;
+  if (deletedOnlySeparator) {
+    digits = digits.slice(0, digitsBefore - 1) + digits.slice(digitsBefore);
+    digitsBefore -= 1;
+  }
+
+  // Sin ceros a la izquierda ("05" → "5"), pero "0" solo se deja.
+  const noLeadingZeros = digits.replace(/^0+(?=\d)/, "");
+  digitsBefore = Math.max(0, digitsBefore - (digits.length - noLeadingZeros.length));
+  const trimmed = noLeadingZeros.slice(0, MAX_PRICE_DIGITS);
+  digitsBefore = Math.min(digitsBefore, trimmed.length);
+
+  const value = trimmed ? formatThousands(Number(trimmed)) : "";
+  let pos = 0;
+  for (let seen = 0; pos < value.length && seen < digitsBefore; pos++) {
+    if (/\d/.test(value[pos])) seen++;
+  }
+  return { value, caret: pos };
+}
+
 /** Acepta "3.200.000", "$3,200,000", "3200000" o "3.2m" y devuelve pesos enteros. */
 export function parseCOP(input: string | number | null | undefined): number | null {
   if (input == null) return null;

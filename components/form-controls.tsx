@@ -1,8 +1,8 @@
 "use client";
 
 import { ChevronDown } from "lucide-react";
-import { startTransition, useActionState, type ComponentProps, type FormEvent } from "react";
-import { parseCOP } from "@/lib/format";
+import { startTransition, useActionState, useRef, type ComponentProps, type FormEvent } from "react";
+import { formatPriceTyping, formatThousands } from "@/lib/format";
 import type { ActionState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -42,22 +42,31 @@ export function NativeSelect({ className, children, ...props }: ComponentProps<"
   );
 }
 
-const thousands = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });
-
-/** Campo de pesos: acepta "3.2m" o "3200000" y al salir lo muestra como 3.200.000. */
-export function MoneyInput({ className, defaultValue, ...props }: Omit<ComponentProps<"input">, "defaultValue"> & { defaultValue?: number | null }) {
+/** Campo de pesos: pone los puntos de miles mientras se escribe (3.200.000). */
+export function MoneyInput({
+  className,
+  defaultValue,
+  onChange,
+  ...props
+}: Omit<ComponentProps<"input">, "defaultValue"> & { defaultValue?: number | null }) {
+  const initial = defaultValue ? formatThousands(defaultValue) : "";
+  const last = useRef(initial);
   return (
     <div className="relative">
       <span className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base md:text-sm">
         $
       </span>
       <input
-        inputMode="decimal"
+        inputMode="numeric"
         autoComplete="off"
-        defaultValue={defaultValue ? thousands.format(defaultValue) : ""}
-        onBlur={(e) => {
-          const n = parseCOP(e.currentTarget.value);
-          if (n != null) e.currentTarget.value = thousands.format(n);
+        defaultValue={initial}
+        onChange={(e) => {
+          const el = e.currentTarget;
+          const next = formatPriceTyping(el.value, el.selectionStart ?? el.value.length, last.current);
+          last.current = next.value;
+          if (next.value !== el.value) el.value = next.value;
+          if (document.activeElement === el) el.setSelectionRange(next.caret, next.caret);
+          onChange?.(e);
         }}
         className={cn(
           "border-input bg-card h-10 w-full min-w-0 rounded-lg border pr-3 pl-7 text-base tabular-nums outline-none md:text-sm",
