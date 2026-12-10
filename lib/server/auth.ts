@@ -11,8 +11,23 @@ const client = (globalForAuth._authMongo ??= new MongoClient(
   process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/vitrina",
 ));
 
+/**
+ * En local manda BETTER_AUTH_URL. En Vercel no hace falta: se aceptan el dominio de
+ * producción y el de cada despliegue, que Vercel expone como variables del sistema.
+ */
+const vercelHosts = [
+  process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  process.env.VERCEL_BRANCH_URL,
+  process.env.VERCEL_URL,
+].filter((h): h is string => Boolean(h));
+
 export const auth = betterAuth({
   appName: "Stockeo",
+  baseURL:
+    process.env.BETTER_AUTH_URL ||
+    (vercelHosts.length
+      ? { allowedHosts: vercelHosts, protocol: "https", fallback: `https://${vercelHosts[0]}` }
+      : undefined),
   // Sin `client`: el adaptador no usa transacciones (Mongo local es standalone).
   database: mongodbAdapter(client.db()),
   emailAndPassword: {
