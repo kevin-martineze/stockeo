@@ -23,7 +23,7 @@ import { Movement } from "@/models/movement";
 import { Product } from "@/models/product";
 import { Sale } from "@/models/sale";
 import { User } from "@/models/user";
-import type { MovementType } from "@/lib/constants";
+import { isUniqueItem, type MovementType } from "@/lib/constants";
 
 type Payload = Record<string, unknown>;
 
@@ -232,8 +232,14 @@ export async function adjustStockAction(id: string, _prev: ActionState, formData
     return { ok: false, fieldErrors: { stock: ["El stock va de 1 a 999"] } };
   }
   await connectDB();
-  const before = await Product.findById(id, { stock: 1, status: 1 }).lean();
+  const before = await Product.findById(id, { stock: 1, status: 1, category: 1 }).lean();
   if (!before) return { ok: false, message: "Ese producto ya no existe." };
+  if (isUniqueItem(before.category)) {
+    return {
+      ok: false,
+      message: "Cada equipo es único y no maneja unidades. Si la venta fue un error, anúlala; si llegó otro igual, agrégalo como producto nuevo.",
+    };
+  }
   const stock = parsed.data.stock;
   const restock = before.status === "vendido";
   await Product.updateOne(
@@ -336,11 +342,23 @@ export async function cancelSaleAction(saleId: string): Promise<ActionState> {
   if (user.role !== "admin" && String(sale.soldBy) !== user.id) {
     return { ok: false, message: "Solo quien la vendió o un admin puede anularla." };
   }
+  const product = await Product.findById(sale.product, { status: 1, category: 1 }).lean();
   await Sale.deleteOne({ _id: saleId });
-  await Product.updateOne(
-    { _id: sale.product },
-    { $inc: { stock: sale.quantity }, $set: { status: "disponible" }, $unset: { soldAt: 1 } },
-  );
+  if (product) {
+    // Un equipo único siempre vuelve a 1 unidad; un accesorio recupera las unidades vendidas.
+    // Si estaba apartado o en reparación, sigue así: solo un vendido vuelve a disponible.
+    const unique = isUniqueItem(product.category);
+    const wasSold = product.status === "vendido";
+    const set = { ...(unique ? { stock: 1 } : {}), ...(wasSold ? { status: "disponible" as const } : {}) };
+    await Product.updateOne(
+      { _id: sale.product },
+      {
+        ...(unique ? {} : { $inc: { stock: sale.quantity } }),
+        ...(Object.keys(set).length ? { $set: set } : {}),
+        ...(wasSold ? { $unset: { soldAt: 1 } } : {}),
+      },
+    );
+  }
   await log(sale.product, "estado", user, `Anuló la venta de ${formatCOP(sale.total)}`);
   refresh(String(sale.product));
   return { ok: true, message: "Venta anulada" };

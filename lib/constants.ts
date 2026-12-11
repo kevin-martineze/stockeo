@@ -13,6 +13,13 @@ export const CATEGORIES = [
 export type Category = (typeof CATEGORIES)[number]["value"];
 export const CATEGORY_VALUES = CATEGORIES.map((c) => c.value) as [Category, ...Category[]];
 
+/**
+ * Categorías que se manejan por unidades (stock). Las demás son equipos únicos:
+ * cada celular, tablet o portátil es su propio producto, con su IMEI y su batería.
+ */
+export const MULTI_UNIT_CATEGORIES: readonly Category[] = ["accesorio", "audio", "otro"];
+export const isUniqueItem = (category: Category) => !MULTI_UNIT_CATEGORIES.includes(category);
+
 export const STATUSES = [
   { value: "disponible", label: "Disponible" },
   { value: "apartado", label: "Apartado" },

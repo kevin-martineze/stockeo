@@ -77,21 +77,30 @@ export function Gallery({ photos, alt, children }: { photos: string[]; alt: stri
   );
 }
 
-export function CancelSaleButton({ saleId, total }: { saleId: string; total: number }) {
+export function CancelSaleButton({
+  saleId,
+  total,
+  prominent = false,
+}: {
+  saleId: string;
+  total: number;
+  /** Botón de ancho completo, como acción principal de un producto vendido. */
+  prominent?: boolean;
+}) {
   const [pending, start] = useTransition();
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={pending}>
-          Anular venta
+        <Button variant={prominent ? "outline" : "ghost"} size={prominent ? "default" : "sm"} disabled={pending}>
+          {pending ? "Anulando…" : "Anular venta"}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>¿Anular la venta de {formatCOP(total)}?</AlertDialogTitle>
           <AlertDialogDescription>
-            La venta se borra y el producto vuelve a estar disponible. Úsalo si se registró por error o el comprador
-            lo devolvió.
+            La venta se borra, deja de contar en Resumen y el producto vuelve a estar disponible. Úsalo si se
+            registró por error o el comprador lo devolvió.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

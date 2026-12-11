@@ -116,6 +116,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             members={members}
             currentUserId={user.id}
             canDelete={user.role === "admin" || movements.at(-1)?.by.id === user.id}
+            lastSale={
+              sales[0]
+                ? {
+                    id: sales[0].id,
+                    total: sales[0].total,
+                    canCancel: user.role === "admin" || sales[0].soldBy.id === user.id,
+                  }
+                : null
+            }
           />
           {!sold && <ShareButtons product={product} />}
 

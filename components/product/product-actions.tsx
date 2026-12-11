@@ -16,6 +16,7 @@ import {
   toggleRepairAction,
 } from "@/actions/products";
 import { FormField, FormMessage } from "@/components/form-field";
+import { CancelSaleButton } from "@/components/product/detail-bits";
 import { MoneyInput, NativeSelect, useFormAction } from "@/components/form-controls";
 import {
   AlertDialog,
@@ -38,7 +39,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { PAYMENT_METHODS } from "@/lib/constants";
+import { isUniqueItem, PAYMENT_METHODS } from "@/lib/constants";
 import { formatCOP } from "@/lib/format";
 import { productTitle, type ActionState, type MemberRef, type ProductDTO } from "@/lib/types";
 
@@ -102,11 +103,14 @@ export function ProductActions({
   members,
   currentUserId,
   canDelete,
+  lastSale,
 }: {
   product: ProductDTO;
   members: MemberRef[];
   currentUserId: string;
   canDelete: boolean;
+  /** Venta más reciente; `canCancel` si quien mira la vendió o es admin. */
+  lastSale?: { id: string; total: number; canCancel: boolean } | null;
 }) {
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
@@ -114,6 +118,7 @@ export function ProductActions({
   const [pending, startTransition] = useTransition();
   const sold = product.status === "vendido";
   const multi = product.stock > 1;
+  const unique = isUniqueItem(product.category);
   const id = product.id;
   const title = productTitle(product);
 
@@ -131,7 +136,15 @@ export function ProductActions({
 
   return (
     <>
-      {sold ? (
+      {sold && unique ? (
+        <div className="grid gap-2">
+          {lastSale?.canCancel ? (
+            <CancelSaleButton saleId={lastSale.id} total={lastSale.total} prominent />
+          ) : (
+            <p className="text-muted-foreground text-sm">Solo quien lo vendió o un admin puede anular la venta.</p>
+          )}
+        </div>
+      ) : sold ? (
         <div className="grid gap-2">
           <Button variant="outline" onClick={() => setPanel("stock")}>
             Volver a tener stock
@@ -179,7 +192,7 @@ export function ProductActions({
                   <Wrench aria-hidden />
                   {product.status === "reparacion" ? "Volvió de reparación" : "Mandar a reparación"}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setPanel("stock")}>Cambiar unidades</DropdownMenuItem>
+                {!unique && <DropdownMenuItem onSelect={() => setPanel("stock")}>Cambiar unidades</DropdownMenuItem>}
                 {canDelete && (
                   <>
                     <DropdownMenuSeparator />
@@ -323,7 +336,11 @@ export function ProductActions({
       <ActionSheet
         {...sheet("stock")}
         title={sold ? "Volver a tener stock" : "Cambiar unidades"}
-        description="Para accesorios o productos con varias unidades."
+        description={
+          sold
+            ? "Llegaron más unidades. Las ventas anteriores se mantienen; si una fue un error, anúlala en Ventas."
+            : "Para accesorios o productos con varias unidades."
+        }
         action={adjustStockAction.bind(null, id)}
         submitLabel="Guardar unidades"
       >

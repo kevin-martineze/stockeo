@@ -9,14 +9,13 @@ import { PhotoPicker } from "@/components/product/photo-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CATEGORIES, CHECKS, CONDITIONS, type Category } from "@/lib/constants";
+import { CATEGORIES, CHECKS, CONDITIONS, isUniqueItem, type Category } from "@/lib/constants";
 import type { ActionState, MemberRef, ProductDTO } from "@/lib/types";
 import { parseCOP } from "@/lib/format";
 import { parseListing } from "@/lib/whatsapp";
 
 const WITH_IMEI: Category[] = ["celular", "tablet", "reloj"];
 const WITH_BATTERY: Category[] = ["celular", "tablet", "portatil", "reloj", "audio"];
-const WITH_STOCK: Category[] = ["accesorio", "audio", "otro"];
 
 type Draft = Record<string, string>;
 
@@ -279,7 +278,7 @@ export function ProductForm({
               ))}
             </NativeSelect>
           </FormField>
-          {WITH_STOCK.includes(category) ? (
+          {!isUniqueItem(category) ? (
             <FormField name="stock" label="Unidades" errors={e?.stock}>
               <Input key={k("stock")} id="stock" name="stock" inputMode="numeric" defaultValue={draft.stock} />
             </FormField>
