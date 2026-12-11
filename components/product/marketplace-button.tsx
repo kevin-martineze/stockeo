@@ -165,7 +165,7 @@ export function MarketplaceButton({ product }: { product: ProductDTO }) {
               </Step>
             )}
 
-            <Step n={++n} title="Abre Marketplace" hint="Se abre “Crear publicación” en Facebook.">
+            <Step n={++n} title="Abre Marketplace" hint="En “Crear publicación” toca “Un artículo”.">
               <Button asChild className="w-full">
                 <a href={MARKETPLACE_CREATE_URL} target="_blank" rel="noopener noreferrer">
                   <ExternalLink aria-hidden />
